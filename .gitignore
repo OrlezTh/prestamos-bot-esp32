@@ -1,0 +1,6 @@
+.env
+secreto.key
+__pycache__/
+datos_cargados.json
+main_json_old.py
+esp32/
