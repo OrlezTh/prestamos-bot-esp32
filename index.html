@@ -174,6 +174,30 @@
         .item-mes.hecho .monto { text-decoration: line-through; }
         .atraso { color: var(--peligro); }
 
+        /* ---------- Gráfico acumulado ---------- */
+        #grafica {
+            background-color: var(--panel);
+            border: 1px solid var(--borde);
+            border-radius: 4px;
+            padding: 14px 18px;
+        }
+        .g-leyenda { font-size: 0.8rem; color: var(--texto-suave); margin: 0 0 10px; }
+        .g-leyenda i { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 12px; }
+        .g-leyenda i:first-child { margin-left: 0; }
+        .g-fila {
+            display: grid;
+            grid-template-columns: 70px 1fr auto;
+            gap: 10px;
+            align-items: center;
+            padding: 4px 0;
+            font-size: 0.85rem;
+        }
+        .g-barra { display: flex; height: 16px; background-color: var(--fondo); }
+        .g-antes { background-color: var(--borde); }
+        .g-mes { background-color: var(--laton); }
+        .g-monto { text-align: right; }
+        .g-monto small { display: block; color: var(--texto-suave); }
+
         /* ---------- Listado de deudores: 2 columnas ---------- */
         #contenedor-resultados {
             display: grid;
@@ -498,6 +522,9 @@
         <div id="panel-lista" class="lista-mes"></div>
     </section>
 
+    <h2>Acumulado por mes</h2>
+    <section id="grafica"></section>
+
     <h2>Préstamos actuales</h2>
     <div id="contenedor-resultados"><p class="mensaje">Cargando…</p></div>
 
@@ -712,6 +739,7 @@
             }
 
             renderPanel();
+            renderGrafica();
 
             if (datosCache.length === 0) {
                 contenedor.innerHTML = '<p class="vacio">No hay préstamos cargados. Agregá el primero desde el formulario de arriba.</p>';
@@ -776,6 +804,43 @@
                 html = '<p class="vacio">No hay cuotas que venzan en este mes.</p>';
             }
             $("panel-lista").innerHTML = html;
+        }
+
+        // ---------- Gráfico: cuánto deberías tener juntado cada mes ----------
+        function renderGrafica() {
+            const porMes = {};
+            datosCache.forEach(p => p.Cuotas.forEach(c => {
+                const k = claveMes(c.Vencimiento);
+                porMes[k] = (porMes[k] || 0) + c.Total;
+            }));
+
+            const claves = Object.keys(porMes).sort();
+            if (claves.length === 0) {
+                $("grafica").innerHTML = '<p class="vacio">Todavía no hay cuotas para mostrar.</p>';
+                return;
+            }
+
+            const total = Object.values(porMes).reduce((s, n) => s + n, 0) || 1;
+            let acumulado = 0;
+            let filas = "";
+            // recorre todos los meses, también los que no tienen cuotas
+            for (let k = claves[0]; k <= claves[claves.length - 1]; k = claveMes(sumarMeses(k + "-01", 1))) {
+                const delMes = porMes[k] || 0;
+                const antes = acumulado;
+                acumulado += delMes;
+                filas += `
+                    <div class="g-fila">
+                        <span>${etiquetaMes(k).slice(0, 3)} ${k.slice(0, 4)}</span>
+                        <div class="g-barra">
+                            <div class="g-antes" style="width:${antes / total * 100}%"></div>
+                            <div class="g-mes" style="width:${delMes / total * 100}%"></div>
+                        </div>
+                        <span class="g-monto">${plata(acumulado)}<small>+${plata(delMes)}</small></span>
+                    </div>`;
+            }
+
+            $("grafica").innerHTML =
+                '<p class="g-leyenda"><i class="g-antes"></i>Meses anteriores<i class="g-mes"></i>Este mes</p>' + filas;
         }
 
         // ---------- Tarjeta de deudor ----------
