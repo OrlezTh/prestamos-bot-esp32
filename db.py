@@ -15,6 +15,7 @@ from supabase import create_client
 load_dotenv()
 
 DUENOS = ["thiago", "nestor", "facundo"]
+MAX_CUOTAS = 12
 TZ = ZoneInfo("America/Argentina/Buenos_Aires")
 
 _cliente = None
@@ -184,32 +185,28 @@ def resumen() -> dict:
 # ---------- Deudores ----------
 
 def crear(nombre, apellido, prestado, cantidad_cuotas, cuota_monto, primer_vencimiento, dueno="thiago") -> dict:
-    if cantidad_cuotas < 1:
-        raise ErrorDatos(400, "Tiene que haber al menos 1 cuota")
+    # se valida también acá porque el bot llama a crear() sin pasar por la API
+    if not 1 <= cantidad_cuotas <= MAX_CUOTAS:
+        raise ErrorDatos(400, f"Las cuotas tienen que ser entre 1 y {MAX_CUOTAS}")
+    if cuota_monto <= 0:
+        raise ErrorDatos(400, "El monto de la cuota tiene que ser mayor a 0")
+    if prestado < 0:
+        raise ErrorDatos(400, "El monto prestado no puede ser negativo")
+    if not nombre.strip() or not apellido.strip():
+        raise ErrorDatos(400, "Faltan el nombre o el apellido")
     if dueno not in DUENOS:
         raise ErrorDatos(400, "Dueño inválido")
     primero = a_fecha(primer_vencimiento, "primer_vencimiento")
-    p = (
-        sb().table("prestamos")
-        .insert({
-            "dueno": dueno,
-            "nombre": nombre.strip(),
-            "apellido": apellido.strip(),
-            "prestado": prestado,
-            "cuota_monto": cuota_monto,
-        })
-        .execute().data[0]
-    )
-    sb().table("cuotas").insert([
-        {
-            "prestamo_id": p["id"],
-            "numero": i,
-            "monto": cuota_monto,
-            "vencimiento": sumar_meses(primero, i - 1).isoformat(),
-        }
-        for i in range(1, cantidad_cuotas + 1)
-    ]).execute()
-    return obtener(p["id"])
+    nuevo_id = sb().rpc("crear_prestamo", {
+        "p_dueno": dueno,
+        "p_nombre": nombre.strip(),
+        "p_apellido": apellido.strip(),
+        "p_prestado": prestado,
+        "p_cantidad_cuotas": cantidad_cuotas,
+        "p_cuota_monto": cuota_monto,
+        "p_primer_vencimiento": primero.isoformat(),
+    }).execute().data
+    return obtener(nuevo_id)
 
 
 def editar(prestamo_id, nombre, apellido, prestado, cuota_monto=None, primer_vencimiento=None):

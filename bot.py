@@ -390,9 +390,9 @@ async def texto(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await chat.send_message(PASOS_NUEVO[est["paso"]][1])
             return
         d = est["datos"]
+        context.user_data.pop("esperando", None)  # si crear() rechaza algo, se arranca de nuevo
         nuevo = db.crear(d["nombre"], d["apellido"], d["prestado"], d["cantidad_cuotas"],
                          d["cuota_monto"], d["primer_vencimiento"], DUENO)
-        context.user_data.pop("esperando", None)
         await chat.send_message("✅ Préstamo creado.")
         await mostrar_deudor(update, nuevo["id"])
         return

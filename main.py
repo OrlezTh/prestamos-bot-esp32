@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, Field, StringConstraints
+from typing import Annotated, Literal, Optional
 import os
 import base64
 import hashlib
@@ -34,6 +35,13 @@ app.add_middleware(
 @app.exception_handler(db.ErrorDatos)
 def manejar_error_datos(request: Request, exc: db.ErrorDatos):
     return JSONResponse(status_code=exc.status, content={"detail": exc.detalle})
+
+
+@app.exception_handler(RequestValidationError)
+def manejar_validacion(request: Request, exc: RequestValidationError):
+    # la página muestra "detail" como texto, así que se arma un mensaje legible
+    campos = ", ".join(str(e["loc"][-1]) for e in exc.errors())
+    return JSONResponse(status_code=422, content={"detail": f"Dato inválido en: {campos}"})
 
 
 # ---------- Login y sesión ----------
@@ -122,44 +130,48 @@ def sesion(usuario: str = Depends(exigir_sesion)):
 
 # ---------- Modelos ----------
 
+Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+MONTO_MAX = 1_000_000_000_000
+
+
 class Prestamo(BaseModel):
-    nombre: str
-    apellido: str
-    prestado: int
-    cantidad_cuotas: int
-    cuota_monto: int
+    nombre: Nombre
+    apellido: Nombre
+    prestado: int = Field(ge=0, le=MONTO_MAX)
+    cantidad_cuotas: int = Field(ge=1, le=db.MAX_CUOTAS)
+    cuota_monto: int = Field(gt=0, le=MONTO_MAX)
     primer_vencimiento: str  # AAAA-MM-DD: fecha de la primera cuota; las demás suman +1 mes
-    dueno: str = "thiago"  # thiago, nestor o facundo
+    dueno: Literal["thiago", "nestor", "facundo"] = "thiago"
 
 
 class PrestamoEditar(BaseModel):
-    nombre: str
-    apellido: str
-    prestado: int
+    nombre: Nombre
+    apellido: Nombre
+    prestado: int = Field(ge=0, le=MONTO_MAX)
     # si viene, se aplica a las cuotas que todavía no tienen pagos
-    cuota_monto: Optional[int] = None
+    cuota_monto: Optional[int] = Field(None, ge=0, le=MONTO_MAX)
     # si viene, reasigna el vencimiento de TODAS las cuotas a partir de esta fecha
     primer_vencimiento: Optional[str] = None
 
 
 class CuotaNueva(BaseModel):
-    monto: Optional[int] = None         # si no viene, usa Cuota_monto del deudor
+    monto: Optional[int] = Field(None, ge=0, le=MONTO_MAX)  # si no viene, usa Cuota_monto
     vencimiento: Optional[str] = None   # si no viene, es 1 mes después de la última cuota
 
 
 class CuotaEditar(BaseModel):
-    monto: int
+    monto: int = Field(ge=0, le=MONTO_MAX)
     vencimiento: Optional[str] = None
 
 
 class CuotaComentario(BaseModel):
-    comentario: str = ""
+    comentario: str = Field("", max_length=500)
 
 
 class PagoNuevo(BaseModel):
-    monto: Optional[int] = None         # si no viene, paga todo el saldo
+    monto: Optional[int] = Field(None, gt=0, le=MONTO_MAX)  # si no viene, paga todo el saldo
     fecha: Optional[str] = None         # si no viene, hoy
-    comentario: Optional[str] = None
+    comentario: Optional[str] = Field(None, max_length=500)
 
 
 # ---------- Deudores ----------
