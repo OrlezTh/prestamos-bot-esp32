@@ -21,9 +21,9 @@ EXPLICACION DETALLADA:
 
 Si las dos respuestas son sí, pasa al siguiente paso.
 
-6. Consulta a Supabase. Le muestra una especie de contraseña (el token del dispositivo) y Supabase le responde cuántas cuotas vencen hoy, mañana o están atrasadas, junto con el mensaje ya escrito.
+6. Consulta a Supabase. Le muestra una especie de contraseña (el token del dispositivo) y Supabase le responde cuántas cuotas están pendientes hasta fin de mes (incluidas las atrasadas), junto con el mensaje ya escrito.
 
-7. Decide qué hacer. Si los tres números son cero, no manda nada. Si hay al menos una cuota, le pasa el mensaje a tu bot y te llega al celular.
+7. Decide qué hacer. Si la cantidad es cero, no manda nada. Si hay al menos una cuota, le pasa el mensaje a tu bot y te llega al celular.
 
 8. Anota la fecha. La guarda en su memoria, que no se borra al desenchufarlo, así sabe que hoy ya cumplió.
 

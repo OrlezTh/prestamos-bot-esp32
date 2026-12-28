@@ -5,6 +5,38 @@ Si prestás plata y te la devuelven en cuotas, esto te ayuda a **no olvidarte de
 - 🌐 Una **página** para anotar préstamos y marcar lo que te pagan.
 - 🤖 Un **bot de Telegram** que todos los días te avisa qué hay que cobrar.
 
+## 🙋 Por qué lo hice
+
+Quería dejar de depender de la memoria para saber quién me debe, cuánto y cuándo.
+
+**Qué hice yo:** definí lo que necesitaba, configuré Supabase y el bot de Telegram, lo puse en marcha y lo fui probando.
+
+**Cómo usé la IA:** me ayudó a escribir y corregir código, el esquema de la base, los tests y esta documentación.
+
+---
+
+## 📸 Capturas
+
+**Elegir de quién ver los préstamos**
+
+![Selección de dueño](capturas/pagina.png)
+
+**Cobros del mes**
+
+![Cobros del mes](capturas/cobros.png)
+
+**Acumulado por mes**
+
+![Acumulado por mes](capturas/acumulado.png)
+
+**Detalle de cada deudor**
+
+![Detalle de deudores](capturas/deudores.png)
+
+> Los nombres y montos que se muestran son inventados.
+
+---
+
 ## 📚 Índice
 
 1. [Cómo funciona](#-cómo-funciona)
@@ -13,7 +45,9 @@ Si prestás plata y te la devuelven en cuotas, esto te ayuda a **no olvidarte de
 4. [Cómo prenderlo](#-cómo-prenderlo)
 5. [Cómo usarlo](#-cómo-usarlo)
 6. [Si algo falla](#-si-algo-falla)
-7. [Qué es cada archivo](#-qué-es-cada-archivo)
+7. [ESP32 (opcional)](#-esp32-opcional)
+8. [Tests](#-tests)
+9. [Qué es cada archivo](#-qué-es-cada-archivo)
 
 ---
 
@@ -24,7 +58,8 @@ Pensalo como un cuaderno:
 ```
    🌐 Página  ─┐
                ├──>  📒 Supabase (el cuaderno, en internet)
-   🤖 Bot     ─┘
+   🤖 Bot     ─┤
+   📟 ESP32   ─┘  (opcional, solo avisa)
 ```
 
 La página y el bot leen y escriben en el **mismo cuaderno**. Lo que anotás en uno aparece en el otro.
@@ -64,7 +99,10 @@ python -m pip install -r requirements.txt
 
 ### Paso 4: conectá el cuaderno (Supabase)
 
-La base de datos **ya está creada en Supabase**, no hay que armar nada. Tiene tres tablas:
+1. Creá un proyecto **nuevo** en Supabase.
+2. Abrí **SQL Editor**, pegá todo el contenido de `schema.sql` y tocá **Run**.
+
+Las tablas principales son:
 
 | Tabla | Qué guarda |
 |---|---|
@@ -72,7 +110,7 @@ La base de datos **ya está creada en Supabase**, no hay que armar nada. Tiene t
 | `cuotas` | Cada cuota, con su monto y fecha |
 | `pagos` | Cada pago que te hicieron |
 
-Solo tenés que entrar a tu proyecto de Supabase, ir a **Project Settings** y copiar dos cosas: la **URL** del proyecto y la clave secreta (**service_role** o **secret key**, en **API Keys**).
+Después, en tu proyecto de Supabase, andá a **Project Settings** y copiá dos cosas: la **URL** del proyecto y la clave secreta (**service_role** o **secret key**, en **API Keys**).
 
 ### Paso 5: creá el bot de Telegram
 
@@ -123,7 +161,7 @@ Completá cada renglón y guardá:
 2. Se abren dos ventanas negras. **No las cierres.**
 3. Abrí http://127.0.0.1:8000 en el navegador.
 
-> 💡 Si apagás la compu o cerrás las ventanas, **no llegan los avisos**. La página funciona solo en la compu donde la prendiste.
+> 💡 Si apagás la compu o cerrás las ventanas, **el bot no avisa** (para eso está el ESP32). La página funciona solo en la compu donde la prendiste.
 
 ---
 
@@ -168,6 +206,36 @@ Los botones de cada aviso:
 
 ---
 
+## 📟 ESP32 (opcional)
+
+Una plaquita que te manda el aviso por Telegram **aunque la compu esté apagada**. Todos los días a las 9 consulta Supabase y avisa las cuotas atrasadas o que vencen este mes.
+
+1. En Arduino IDE instalá el soporte para **ESP32** y la librería **ArduinoJson**.
+2. Copiá `esp32/avisador/avisador.ino` a `esp32/avisador-armado/avisador-armado.ino` (Git ignora esa carpeta).
+3. En la copia completá WiFi, URL y clave **publishable** de Supabase, token de Telegram, chat ID y un token de dispositivo largo e inventado por vos.
+4. Registrá ese token en el SQL Editor:
+
+```sql
+insert into public.dispositivos (nombre, token_hash)
+values ('esp32', encode(extensions.digest('TU_TOKEN', 'sha256'), 'hex'));
+```
+
+5. Cargá la copia en la placa.
+6. Cuando hayas probado que avisa, poné `PRUEBA_AL_ARRANCAR = false` y volvé a cargarla.
+
+---
+
+## 🧪 Tests
+
+Revisan el cálculo de fechas y los pagos, sin tocar la base real.
+
+```bash
+python -m pip install pytest
+python -m pytest -v
+```
+
+---
+
 ## 🗂️ Qué es cada archivo
 
 | Archivo | Qué hace |
@@ -176,6 +244,9 @@ Los botones de cada aviso:
 | `main.py` | El servidor de la página |
 | `index.html` | Lo que ves en la página |
 | `db.py` | Habla con Supabase |
+| `schema.sql` | Crea las tablas, vistas, funciones y permisos |
+| `tests/` | Pruebas automáticas |
+| `esp32/` | El programa de la plaquita |
 | `iniciar.bat` | Prende todo con doble clic |
 | `run.py` | Otra forma de prender todo: `python run.py` |
 | `requirements.txt` | La lista de piezas a instalar |
