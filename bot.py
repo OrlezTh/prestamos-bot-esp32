@@ -19,6 +19,7 @@ from db import plata  # noqa: E402
 
 logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s", level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("apscheduler.executors").setLevel(logging.WARNING)
 
 TOKEN = os.environ["TELEGRAM_TOKEN"]
 CHAT_ID = int(os.environ.get("TELEGRAM_CHAT_ID") or 0)  # 0 = todavía no configurado
@@ -170,6 +171,13 @@ async def recordatorio(context: ContextTypes.DEFAULT_TYPE):
         await enviar_pendientes(
             context.bot, db.hoy() + timedelta(days=1),
             "(vence hoy, mañana o está atrasado)", callar_si_vacio=True)
+
+
+async def latido(context: ContextTypes.DEFAULT_TYPE):
+    try:
+        db.registrar_latido("bot")
+    except Exception:
+        logging.exception("No se pudo registrar el latido")
 
 
 # ---------- Vistas ----------
@@ -445,6 +453,7 @@ def main():
 
     h, m = (int(x) for x in HORA.split(":"))
     app.job_queue.run_daily(recordatorio, time=dtime(h, m, tzinfo=db.TZ), name="diario")
+    app.job_queue.run_repeating(latido, interval=60, first=1, name="latido")
 
     if not CHAT_ID:
         logging.warning("Falta TELEGRAM_CHAT_ID: mandale /id al bot y copiá el número en el .env")

@@ -1,0 +1,30 @@
+El avisado ino es el código que se sube al esp32, donde se ejecutara el programa para el chip, que avisara a determinada hora del dia mientras este este enchufado a corriente.
+
+no tiene nada que ver con el bot, es un agregado a parte por si el servidor, en este caso(mi pc), esta apagada y necesito recordar cosas del dia.
+
+
+
+----------------------------------------------------------------------------
+EXPLICACION DETALLADA:
+1. Lo enchufás. Lee tus datos (WiFi, Supabase y Telegram), que quedaron guardados cuando cargaste el archivo.
+
+2. Se conecta al WiFi. Espera hasta 20 segundos. Si no puede, lo vuelve a intentar más adelante.
+
+3. Pone el reloj en hora. No sabe qué hora es al encenderse, así que la pide por internet y la ajusta a Argentina.
+
+4. Hace una prueba. Consulta las cuotas y, si hay algo para cobrar, te manda el mensaje en el momento.
+
+5. Se queda vigilando. Cada 10 segundos se pregunta:
+
+¿Ya son las 9 o más?
+¿Todavía no hice el aviso de hoy?
+
+Si las dos respuestas son sí, pasa al siguiente paso.
+
+6. Consulta a Supabase. Le muestra una especie de contraseña (el token del dispositivo) y Supabase le responde cuántas cuotas vencen hoy, mañana o están atrasadas, junto con el mensaje ya escrito.
+
+7. Decide qué hacer. Si los tres números son cero, no manda nada. Si hay al menos una cuota, le pasa el mensaje a tu bot y te llega al celular.
+
+8. Anota la fecha. La guarda en su memoria, que no se borra al desenchufarlo, así sabe que hoy ya cumplió.
+
+Si algo falla, por ejemplo porque se cayó internet, prueba de nuevo a los 5 minutos.

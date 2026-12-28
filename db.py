@@ -36,6 +36,11 @@ class ErrorDatos(Exception):
         self.detalle = detalle
 
 
+def registrar_latido(servicio: str):
+    """Avisa a Supabase que el servicio sigue prendido (lo lee resumen_esp32)."""
+    sb().rpc("registrar_latido", {"p_servicio": servicio}).execute()
+
+
 # ---------- Fechas y formato ----------
 
 def hoy() -> date:
