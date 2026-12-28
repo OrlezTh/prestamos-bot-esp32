@@ -4,4 +4,5 @@ __pycache__/
 datos_cargados.json
 main_json_old.py
 esp32/avisador-armado/
+capturas/privado-*
 

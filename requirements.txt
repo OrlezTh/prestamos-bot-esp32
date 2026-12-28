@@ -4,3 +4,4 @@ python-dotenv
 supabase
 python-telegram-bot[job-queue]
 tzdata
+pytest
